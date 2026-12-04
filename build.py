@@ -222,7 +222,7 @@ def load_stories():
         summary = p.meta.get("description") or (plain[:180].rsplit(" ", 1)[0] + "…")
         stories.append(dict(
             title=title, slug=slug, url=f"{slug}.html", body=body, summary=summary,
-            author=p.meta.get("author", ""), minutes=max(1, round(words / 220)),
+            author=p.meta.get("author", ""), category=p.meta.get("category", ""), minutes=max(1, round(words / 220)),
             cover=find_cover(path, slug, p),
             added=added_time(path, p.meta.get("date"))))
     return stories
@@ -230,6 +230,10 @@ def load_stories():
 
 def src(url):
     return url if url.startswith("https:") else quote(url)
+
+
+def tag(s):
+    return f'<span class="tag">{escape(s["category"])}</span>' if s["category"] else ""
 
 
 def load_config():
@@ -272,7 +276,7 @@ def page(cfg, stories, title, description, main, current="", path="", image="",
              'crossorigin="anonymous"></script>') if client and ads else ""
     mark = ' aria-current="page"'
     items = "".join(
-        f'<li><a href="{s["url"]}"{mark if s["slug"] == current else ""}>{escape(s["title"])}</a></li>'
+        f'<li><a href="{s["url"]}"{mark if s["slug"] == current else ""}>{escape(s["title"])} {tag(s)}</a></li>'
         for s in sorted(stories, key=lambda s: s["title"].casefold()))
     canonical = f"https://{domain}/{path}"
     og = ""
@@ -355,14 +359,14 @@ def build():
         main = f"""<p class="kicker">Featured · newest story</p>
 <article class="featured">
   <a class="cover" href="{f['url']}"><img src="{src(f['cover'])}" alt="Cover of {escape(f['title'])}" width="600" height="900"></a>
-  <div><h1><a href="{f['url']}">{escape(f['title'])}</a></h1>{byline(f)}
+  <div>{tag(f)}<h1><a href="{f['url']}">{escape(f['title'])}</a></h1>{byline(f)}
   <p class="summary">{escape(f['summary'])}</p>
   <a class="button" href="{f['url']}">Start reading</a></div>
 </article>"""
         if newest[1:]:
             cards = "".join(
                 f'<li><a href="{s["url"]}"><img src="{src(s["cover"])}" alt="" loading="lazy" width="600" height="900">'
-                f'<span>{escape(s["title"])}</span></a></li>' for s in newest[1:13])
+                f'<span>{escape(s["title"])}</span>{tag(s)}</a></li>' for s in newest[1:13])
             main += f'<section class="more"><h2>More to read</h2><ul class="shelf">{cards}</ul></section>'
     else:
         main = "<h1>Stories are on the way</h1><p>Please check back soon.</p>"
@@ -373,6 +377,7 @@ def build():
     for s in stories:
         main = f"""<article class="story">
 <img class="story-cover" src="{src(s['cover'])}" alt="Cover of {escape(s['title'])}" width="600" height="900">
+<p class="label">{tag(s)}</p>
 <h1>{escape(s['title'])}</h1>{byline(s)}
 <div class="prose">{s['body']}</div>
 <p class="end">❦</p>
