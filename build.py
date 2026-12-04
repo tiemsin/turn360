@@ -6,7 +6,7 @@ files starting with "_"). The finished website is written to _site/.
 """
 import json, re, shutil, subprocess, sys, unicodedata
 from datetime import datetime, timezone
-from html import escape
+from html import escape, unescape as html_text
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, urlsplit
@@ -236,6 +236,50 @@ def tag(s):
     return f'<span class="tag">{escape(s["category"])}</span>' if s["category"] else ""
 
 
+def chapters(s):
+    """A Novel or Novella with two or more <h2> headings gets one page per heading."""
+    if s["category"].strip().lower() not in ("novel", "novella"):
+        return "", []
+    intro, *parts = re.split(r"(?=<h2>)", s["body"])
+    return (intro, parts) if len(parts) > 1 else ("", [])
+
+
+def chapter_url(s, number):
+    # Slugs never contain dots, so these names cannot clash with a story.
+    return s["url"] if number == 1 else f'{s["slug"]}.chapter-{number}.html'
+
+
+def story_pages(s):
+    """Yield (url, page title, main HTML) for every page of a story."""
+    heading = escape(s["title"])
+    cover = (f'<img class="story-cover" src="{src(s["cover"])}" alt="Cover of {heading}" width="600" height="900">\n'
+             f'<p class="label">{tag(s)}</p>\n<h1>{heading}</h1>{byline(s)}')
+    end = '<p class="end">❦</p>\n<p class="back"><a class="button" href="index.html">More stories</a></p>'
+    intro, parts = chapters(s)
+    if not parts:
+        yield s["url"], s["title"], (f'<article class="story">\n{cover}\n<div class="prose">{s["body"]}</div>\n'
+                                     f'{end}\n</article>')
+        return
+    names = [re.sub(r"<[^>]+>", "", re.match(r"<h2>(.*?)(?:</h2>|$)", p, re.S).group(1)).strip() for p in parts]
+    total = len(parts)
+    for n, part in enumerate(parts, 1):
+        contents = "".join(
+            f'<li><a href="{chapter_url(s, i)}"{" aria-current=page" if i == n else ""}>{name}</a></li>'
+            for i, name in enumerate(names, 1))
+        contents = f'<details class="contents"><summary>All chapters</summary><ol>{contents}</ol></details>'
+        back = (f'<a class="prev" rel="prev" href="{chapter_url(s, n - 1)}">← Previous chapter</a>'
+                if n > 1 else "<span></span>")
+        forward = (f'<a class="button next" rel="next" href="{chapter_url(s, n + 1)}">Next chapter →</a>'
+                   if n < total else "<span></span>")
+        top = cover if n == 1 else (f'<p class="label">{tag(s)}</p>\n'
+                                    f'<p class="book"><a href="{s["url"]}">{heading}</a></p>')
+        text = (intro if n == 1 else "") + part
+        yield (chapter_url(s, n), s["title"] if n == 1 else f'{html_text(names[n - 1])} · {s["title"]}',
+               f'<article class="story">\n{top}\n{contents}\n<div class="prose">{text}</div>\n'
+               f'<p class="progress">Chapter {n} of {total}</p>\n<nav class="pager" aria-label="Chapters">{back}{forward}</nav>\n'
+               f'{end if n == total else ""}\n</article>')
+
+
 def load_config():
     cfg = json.loads(read_text(ROOT / "site.json"))
     client = cfg.get("adsense_client", "").strip()
@@ -374,18 +418,13 @@ def build():
         cfg, stories, f'{cfg["site_name"]} · {cfg["tagline"]}', cfg["description"], main,
         image=newest[0]["cover"] if newest else ""), encoding="utf-8")
 
+    story_urls = []
     for s in stories:
-        main = f"""<article class="story">
-<img class="story-cover" src="{src(s['cover'])}" alt="Cover of {escape(s['title'])}" width="600" height="900">
-<p class="label">{tag(s)}</p>
-<h1>{escape(s['title'])}</h1>{byline(s)}
-<div class="prose">{s['body']}</div>
-<p class="end">❦</p>
-<p class="back"><a class="button" href="index.html">More stories</a></p>
-</article>"""
-        (OUT / s["url"]).write_text(page(
-            cfg, stories, f'{s["title"]} · {cfg["site_name"]}', s["summary"], main,
-            current=s["slug"], path=s["url"], image=s["cover"]), encoding="utf-8")
+        for url, title, main in story_pages(s):
+            story_urls.append(url)
+            (OUT / url).write_text(page(
+                cfg, stories, f'{title} · {cfg["site_name"]}', s["summary"], main,
+                current=s["slug"], path=url, image=s["cover"]), encoding="utf-8")
 
     contact = escape(cfg.get("contact_email", ""))
     privacy = read_text(ROOT / "pages" / "privacy.html")
@@ -400,7 +439,7 @@ def build():
         cfg, stories, "Page not found", "Page not found",
         '<h1>This page has turned away</h1><p><a class="button" href="index.html">Back to the stories</a></p>',
         ads=False, base="/"), encoding="utf-8")
-    urls = [""] + [s["url"] for s in stories] + ["privacy.html"]
+    urls = [""] + story_urls + ["privacy.html"]
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
         + "".join(f"<url><loc>https://{domain}/{u}</loc></url>" for u in urls) + "</urlset>\n", encoding="utf-8")
