@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900">
+<rect width="600" height="900" fill="#1f3a33"/><rect x="30" y="30" width="540" height="840" fill="none" stroke="#c9a45c" stroke-width="3"/>
+<circle cx="300" cy="540" r="205" fill="#c9a45c"/><circle cx="300" cy="540" r="182" fill="#f4ead2"/>
+<g stroke="#2a241c" stroke-width="6"><path d="M300 372v28M300 680v28M132 540h28M440 540h28M384 395l-12 21M216 685l12-21M445 456l-21 12M155 624l21-12M445 624l-21-12M155 456l21 12M384 685l-12-21M216 395l12 21"/></g>
+<path d="M300 540L222 495" stroke="#2a241c" stroke-width="14" stroke-linecap="round"/><path d="M300 540V405" stroke="#2a241c" stroke-width="8" stroke-linecap="round"/><circle cx="300" cy="540" r="14" fill="#8c3b2a"/>
+<rect x="280" y="305" width="40" height="34" rx="8" fill="#c9a45c"/><circle cx="300" cy="288" r="28" fill="none" stroke="#c9a45c" stroke-width="10"/>
+<g font-family="Georgia,'Times New Roman',serif" text-anchor="middle" fill="#f4ead2"><text x="300" y="115" font-size="38" letter-spacing="4">The Clockmaker’s</text><text x="300" y="205" font-size="80">Spare Hour</text><text x="300" y="830" font-size="26" letter-spacing="6" fill="#c9a45c">TURN360</text></g>
+</svg>
