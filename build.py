@@ -4,7 +4,7 @@
 Every .html file in the repository root is a story (except index.html and
 files starting with "_"). The finished website is written to _site/.
 """
-import json, re, shutil, subprocess, sys, unicodedata
+import hashlib, json, re, shutil, subprocess, sys, unicodedata
 from datetime import datetime, timezone
 from html import escape, unescape as html_text
 from html.parser import HTMLParser
@@ -330,6 +330,7 @@ def page(cfg, stories, title, description, main, current="", path="", image="",
     right = ad(cfg, "side") if ads else ""
     bottom = ad(cfg, "bottom") if ads else ""
     base_tag = f'<base href="{base}">' if base else ""
+    css_version = hashlib.sha256((ROOT / "assets" / "style.css").read_bytes()).hexdigest()[:8]
     return f"""<!doctype html>
 <html lang="en-GB">
 <head>
@@ -345,7 +346,7 @@ def page(cfg, stories, title, description, main, current="", path="", image="",
 <meta property="og:description" content="{escape(description)}">
 {og}
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v={css_version}">
 <script src="assets/reader.js" defer></script>
 {ad_js}
 </head>

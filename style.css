@@ -47,8 +47,10 @@ h1,h2,h3{line-height:1.2;font-weight:600}
 .contents{max-width:34em;margin:24px auto 0;border:1px solid var(--line);border-radius:8px;padding:10px 16px;font-family:var(--sans);font-size:.9rem}
 .contents summary{cursor:pointer;font-weight:600}.contents li{padding:4px 0}.contents a[aria-current]{font-weight:700;color:var(--ink)}
 .progress{text-align:center;font-family:var(--sans);font-size:.85rem;color:var(--muted);margin-top:40px}
-.pager{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;max-width:34em;margin:0 auto 24px;font-family:var(--sans)}
+.pager{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;max-width:34em;margin:16px auto 32px;font-family:var(--sans)}
+.pager a{display:inline-block;text-align:center;line-height:1.4;padding:11px 22px;border:1px solid var(--accent);border-radius:999px;text-decoration:none;font-weight:600}
 .pager .next{margin-left:auto}
+@media (max-width:600px){.pager{flex-direction:column-reverse;align-items:stretch}.pager .next{margin-left:0}.pager span{display:none}}
 .end{text-align:center;font-size:1.6rem;color:var(--accent)}.back{text-align:center}
 .rail .ad{position:sticky;top:20px}
 .ad{text-align:center;min-width:0}.ad>span{display:block;margin-bottom:6px}
