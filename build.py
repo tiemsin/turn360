@@ -26,6 +26,31 @@ DROP = {"script", "style", "iframe", "object", "template", "noscript", "svg",
         "math", "head", "nav", "form", "button", "select", "textarea", "title"}
 
 
+# Label and chapter styles live here too, so they work even if assets/style.css is old.
+EXTRA_CSS = """
+.tag{display:inline-block;font-family:var(--sans);font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;line-height:1.6;padding:1px 8px;border:1px solid currentColor;border-radius:4px;color:var(--accent);vertical-align:middle}
+.shelf .tag{display:inline-block;margin-top:4px}
+.library a[aria-current] .tag{color:inherit}
+.label{text-align:center;margin:0 0 8px}
+.story{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:clamp(20px,5vw,64px)}
+.story-cover{width:min(240px,65%);margin:0 auto 28px}
+.story>h1,.story>.byline{text-align:center}.story>h1{font-size:clamp(1.8rem,4vw,2.6rem);margin-bottom:0}
+.prose{max-width:34em;margin:32px auto 0;font-size:var(--size);line-height:1.75;overflow-wrap:break-word;hyphens:auto}
+.prose p{margin:0}.prose p+p{text-indent:1.5em}
+.prose h1,.prose h2,.prose h3{margin:1.6em 0 .6em}
+.prose blockquote{margin:1.2em 1.5em;font-style:italic}
+.prose hr{border:0;text-align:center;margin:1.6em 0}.prose hr::after{content:"⁂";color:var(--muted)}
+.book{text-align:center;font-style:italic;font-size:1.3rem;margin:0}
+.contents{max-width:34em;margin:24px auto 0;border:1px solid var(--line);border-radius:8px;padding:10px 16px;font-family:var(--sans);font-size:.9rem}
+.contents summary{cursor:pointer;font-weight:600}.contents li{padding:4px 0}.contents a[aria-current]{font-weight:700;color:var(--ink)}
+.progress{text-align:center;font-family:var(--sans);font-size:.85rem;color:var(--muted);margin-top:40px}
+.pager{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;max-width:34em;margin:16px auto 32px;font-family:var(--sans)}
+.pager a{display:inline-block;text-align:center;line-height:1.4;padding:11px 22px;border:1px solid var(--accent);border-radius:999px;text-decoration:none;font-weight:600}
+.pager .next{margin-left:auto}
+@media (max-width:600px){.pager{flex-direction:column-reverse;align-items:stretch}.pager .next{margin-left:0}.pager span{display:none}}
+"""
+
+
 def safe_url(url, image=False):
     url = (url or "").strip()
     if not url or any(ord(c) < 32 for c in url) or url.startswith("//") or "\\" in url:
@@ -330,7 +355,7 @@ def page(cfg, stories, title, description, main, current="", path="", image="",
     right = ad(cfg, "side") if ads else ""
     bottom = ad(cfg, "bottom") if ads else ""
     base_tag = f'<base href="{base}">' if base else ""
-    css_version = hashlib.sha256((ROOT / "assets" / "style.css").read_bytes()).hexdigest()[:8]
+    css_version = hashlib.sha256((OUT / "assets" / "style.css").read_bytes()).hexdigest()[:8]
     return f"""<!doctype html>
 <html lang="en-GB">
 <head>
@@ -390,6 +415,8 @@ def build():
         shutil.rmtree(OUT)
     OUT.mkdir()
     shutil.copytree(ROOT / "assets", OUT / "assets")
+    with (OUT / "assets" / "style.css").open("a", encoding="utf-8") as sheet:
+        sheet.write(EXTRA_CSS)
     # Publish pictures only: covers/, images/ and pictures dropped in the root.
     pictures = [f for d in ("covers", "images") if (ROOT / d).is_dir() for f in (ROOT / d).rglob("*")]
     for f in pictures + list(ROOT.iterdir()):
