@@ -311,6 +311,10 @@ def load_config():
     if client and not re.fullmatch(r"ca-pub-\d{10,20}", client):
         sys.exit("site.json: adsense_client must look like ca-pub-1234567890123456")
     cfg["adsense_client"] = client
+    ga = str(cfg.get("analytics_id", "G-81QJE4RE62")).strip()
+    if ga and not re.fullmatch(r"G-[A-Z0-9]{4,20}", ga):
+        sys.exit("site.json: analytics_id must look like G-ABC123XYZ (or leave it empty)")
+    cfg["analytics_id"] = ga
     return cfg
 
 
@@ -339,8 +343,17 @@ def page(cfg, stories, title, description, main, current="", path="", image="",
         csp = ("default-src 'none'; script-src 'self'; style-src 'self'; "
                "img-src 'self' https:; base-uri 'none'; form-action 'none'; "
                "object-src 'none'; upgrade-insecure-requests")
+    ga = cfg.get("analytics_id", "")
+    if ga and not client:
+        # Let Google Analytics through the strict policy used when AdSense is off.
+        csp = (csp.replace("script-src 'self'", "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com")
+               + "; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com")
     if base:
         csp = csp.replace("base-uri 'none'", "base-uri 'self'")
+    # Google Analytics (visitor statistics). Set "analytics_id" in site.json to change or turn off.
+    ga_js = (f'<script async src="https://www.googletagmanager.com/gtag/js?id={ga}"></script>\n'
+             f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}"
+             f"gtag('js',new Date());gtag('config','{ga}');</script>") if ga else ""
     ad_js = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={client}" '
              'crossorigin="anonymous"></script>') if client and ads else ""
     mark = ' aria-current="page"'
@@ -374,6 +387,7 @@ def page(cfg, stories, title, description, main, current="", path="", image="",
 <link rel="stylesheet" href="assets/style.css?v={css_version}">
 <script src="assets/reader.js" defer></script>
 {ad_js}
+{ga_js}
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
